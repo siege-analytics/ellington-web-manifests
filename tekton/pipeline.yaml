@@ -73,8 +73,6 @@ spec:
           operator: in
           values:
             - main
-            # The webhook passes the full ref (body.ref).
-            - refs/heads/main
     - name: restart-worker
       # Worker image is built by the same buildx-bake step (see
       # docker-bake.hcl's default group post-#89), so it lands in the
@@ -97,5 +95,3 @@ spec:
           operator: in
           values:
             - main
-            # The webhook passes the full ref (body.ref).
-            - refs/heads/main
