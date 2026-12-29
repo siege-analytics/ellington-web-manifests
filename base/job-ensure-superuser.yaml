@@ -36,6 +36,8 @@ spec:
             - secretRef:
                 name: ellington-web-postgres
             - secretRef:
+                name: ellington-web-secret-key
+            - secretRef:
                 name: ellington-web-admin
           resources:
             requests:
