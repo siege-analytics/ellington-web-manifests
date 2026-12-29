@@ -37,3 +37,6 @@ data:
   EMAIL_HOST_USER: "dheeraj@dheerajchand.com"
   FROM_EMAIL: "dheeraj@dheerajchand.com"
   REPLY_TO_EMAIL: "dheeraj.chand@gmail.com"
+  # Celery queue for the worker: the in-namespace Redis in redis.yaml.
+  CELERY_BROKER_URL: "redis://ellington-redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://ellington-redis:6379/0"

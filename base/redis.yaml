@@ -1,0 +1,30 @@
+# Celery broker for ellington-web (mirrors compose.yaml's own redis service).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ellington-redis
+  namespace: ellington
+  labels: {app: ellington-redis}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: ellington-redis}}
+  template:
+    metadata: {labels: {app: ellington-redis}}
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports: [{containerPort: 6379}]
+          readinessProbe: {tcpSocket: {port: 6379}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ellington-redis
+  namespace: ellington
+spec:
+  selector: {app: ellington-redis}
+  ports: [{port: 6379, targetPort: 6379}]
