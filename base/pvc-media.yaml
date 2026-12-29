@@ -1,7 +1,7 @@
 # Uploaded files (chart PDFs, recordings). The web pod writes them and the
 # Celery worker reads them, and they must outlive pod restarts.
-# ReadWriteOnce is enough while both pods run on one node, and uses the
-# cluster's default StorageClass, so it costs nothing extra.
+# nfs-hdd is the cluster's existing NAS class: no extra cost, the data is
+# kept if the claim is removed, and web and worker may sit on any node.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -9,7 +9,8 @@ metadata:
   namespace: ellington
 spec:
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
+  storageClassName: nfs-hdd
   resources:
     requests:
       storage: 5Gi
