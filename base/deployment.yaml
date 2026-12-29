@@ -55,6 +55,8 @@ spec:
             - secretRef:
                 name: ellington-web-postgres
             - secretRef:
+                name: ellington-web-secret-key
+            - secretRef:
                 name: ellington-web-email
           volumeMounts:
             - name: media
