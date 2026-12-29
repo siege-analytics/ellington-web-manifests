@@ -66,6 +66,9 @@ spec:
           # baseline ~400 MB resident. Request enough to avoid OOM on
           # the first PDF; cap below the 8 GB node memory budget so
           # other pods on the same node stay alive under load.
+          volumeMounts:
+            - name: media
+              mountPath: /var/lib/ellington/media
           resources:
             requests:
               cpu: 500m
@@ -76,3 +79,7 @@ spec:
           # No liveness/readiness probe — Celery workers don't expose
           # HTTP. If we want crash-loop detection beyond k8s's default
           # exit-code restart, add a sidecar that polls broker stats.
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: ellington-web-media

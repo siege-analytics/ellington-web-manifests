@@ -40,3 +40,5 @@ data:
   # Celery queue for the worker: the in-namespace Redis in redis.yaml.
   CELERY_BROKER_URL: "redis://ellington-redis:6379/0"
   CELERY_RESULT_BACKEND: "redis://ellington-redis:6379/0"
+  # Shared volume (pvc-media.yaml), mounted by both web and worker.
+  MEDIA_ROOT: "/var/lib/ellington/media"

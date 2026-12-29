@@ -56,6 +56,9 @@ spec:
                 name: ellington-web-postgres
             - secretRef:
                 name: ellington-web-email
+          volumeMounts:
+            - name: media
+              mountPath: /var/lib/ellington/media
           resources:
             requests:
               cpu: 250m
@@ -63,3 +66,7 @@ spec:
             limits:
               cpu: "2"
               memory: 1Gi
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: ellington-web-media
