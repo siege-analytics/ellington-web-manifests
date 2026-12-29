@@ -124,6 +124,8 @@ spec:
                     name: ellington-web-config
                 - secretRef:
                     name: ellington-web-postgres
+                - secretRef:
+                    name: ellington-web-secret-key
               volumeMounts:
                 - name: plugin-checkout
                   mountPath: /work

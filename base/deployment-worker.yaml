@@ -62,6 +62,8 @@ spec:
                 name: ellington-web-config
             - secretRef:
                 name: ellington-web-postgres
+            - secretRef:
+                name: ellington-web-secret-key
           # Audiveris + MuseScore both spin up JVMs / Qt processes that
           # baseline ~400 MB resident. Request enough to avoid OOM on
           # the first PDF; cap below the 8 GB node memory budget so
