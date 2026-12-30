@@ -7,12 +7,7 @@ metadata:
     app: ellington-web
     component: plugin-catalog-sync
 spec:
-  # Hourly at :17, matching the existing electinfo cron cadence on
-  # cyberpower so the cluster's "things-fire-at-:17" rhythm is
-  # consistent across namespaces. Plugin-agent typically merges
-  # 3-5 PRs/hour during distillation pushes — hourly is the BRIDGE
-  # cadence per ellington-web#58 option B; option E (ArgoCD PreSync)
-  # is the proper fix, lands separately.
+  # Hourly at :17, so a changed LIBRARY_RELEASE takes effect within the hour.
   schedule: "17 * * * *"
   # Don't queue overlapping runs — two `sync_plugin_catalogs`
   # invocations can race the masters/styles/idioms upsert path.
@@ -33,63 +28,6 @@ spec:
             component: plugin-catalog-sync
         spec:
           restartPolicy: OnFailure
-          # Plugin repo is public; clone over HTTPS without auth. The
-          # emptyDir is wiped between runs which is fine — clone is
-          # ~50 MB and takes <10s. No PVC needed at this cadence.
-          volumes:
-            - name: plugin-checkout
-              emptyDir: {}
-          initContainers:
-            - name: clone-plugin
-              image: alpine/git:latest
-              command:
-                - git
-                - clone
-                - --branch
-                - develop
-                - --depth
-                - "1"
-                - https://github.com/siege-analytics/musescore4-chord-library-plugin.git
-                - /work
-              volumeMounts:
-                - name: plugin-checkout
-                  mountPath: /work
-              resources:
-                requests:
-                  cpu: 100m
-                  memory: 128Mi
-                limits:
-                  cpu: 500m
-                  memory: 256Mi
-            - name: resolve-engine-rules-tag
-              # Looks up the lexically-latest engine-rules-v* tag from
-              # the plugin repo's GitHub Releases and writes it to a
-              # shared file the sync container reads. Sort -V handles
-              # semver correctly; the plugin agent's release script
-              # uses zero-padded patches so plain sort -V is enough.
-              # Unauthenticated GitHub API allows 60 req/h per IP;
-              # we fire 1/h, comfortable headroom. See ellington-web#157.
-              image: alpine:3.20
-              command:
-                - sh
-                - -ec
-                - |
-                  apk add --no-cache curl jq >/dev/null
-                  curl -fsSL \
-                    https://api.github.com/repos/siege-analytics/musescore4-chord-library-plugin/releases \
-                    | jq -r '.[] | select(.tag_name | startswith("engine-rules-v")) | .tag_name' \
-                    | sort -V | tail -1 > /work/engine-rules-tag
-                  echo "Resolved engine-rules release: $(cat /work/engine-rules-tag)"
-              volumeMounts:
-                - name: plugin-checkout
-                  mountPath: /work
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 64Mi
-                limits:
-                  cpu: 200m
-                  memory: 128Mi
           containers:
             - name: sync
               # Same image the web pod runs — already has Django + the
@@ -99,20 +37,19 @@ spec:
               # release trunk.
               image: localhost:32000/ellington-web:develop
               imagePullPolicy: Always
-              # Two sync passes per run: catalog (masters/styles/idioms)
-              # and engine_rules (firing-spec rules per release tag).
-              # Sequential because they share the DB; if catalog fails
-              # we still try engine_rules because they're independent
-              # tables. Final exit is OR of the two.
+              # One pinned plugin library release carries voicings, styles,
+              # idioms, masters and engine rules (plugin#659). Re-running the
+              # same tag changes nothing. To upgrade or roll back, change
+              # LIBRARY_RELEASE below.
               command:
                 - sh
                 - -ec
                 - |
                   python3 /usr/src/app/ellington_web/manage.py \
-                    sync_plugin_catalogs --plugin-data-dir /work/plugin/data
-                  python3 /usr/src/app/ellington_web/manage.py \
-                    sync_engine_rules --release-tag "$(cat /work/engine-rules-tag)"
+                    sync_library --release "$LIBRARY_RELEASE"
               env:
+                - name: LIBRARY_RELEASE
+                  value: library-v2.5.0
                 # Skip migrations + collectstatic — the web pod handles
                 # those; the sync job just needs DB read/write.
                 - name: ELLINGTON_SKIP_MIGRATIONS
@@ -126,9 +63,6 @@ spec:
                     name: ellington-web-postgres
                 - secretRef:
                     name: ellington-web-secret-key
-              volumeMounts:
-                - name: plugin-checkout
-                  mountPath: /work
               resources:
                 requests:
                   cpu: 250m
