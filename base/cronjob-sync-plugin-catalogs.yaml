@@ -49,7 +49,7 @@ spec:
                     sync_library --release "$LIBRARY_RELEASE"
               env:
                 - name: LIBRARY_RELEASE
-                  value: library-v2.5.0
+                  value: library-v2.6.0
                 # Skip migrations + collectstatic — the web pod handles
                 # those; the sync job just needs DB read/write.
                 - name: ELLINGTON_SKIP_MIGRATIONS
